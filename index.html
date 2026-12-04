@@ -1,0 +1,423 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081b1b">
+<title>Lumen Grove — Living Ecosystem</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg:#081716; --panel:#102522; --panel2:#142e29;
+  --line:#25443c; --text:#e9f5e9; --muted:#8ba99a;
+  --green:#a8ed9a; --mint:#63d9ad; --gold:#f5d68a;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Manrope, sans-serif;min-height:100vh}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:1440px;margin:auto;padding:25px 28px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:43px;height:43px;border-radius:14px;background:linear-gradient(135deg,#b3f69a,#40b88d);display:grid;place-items:center;color:#10231b;font-size:24px;box-shadow:0 0 30px #6ad69a33}
+.brand h1{font-size:19px;letter-spacing:2px;margin:0;font-weight:800}
+.brand small{color:var(--muted);font-size:10px;letter-spacing:2px}
+.status{font:11px 'DM Mono';color:var(--green);border:1px solid #345b48;padding:9px 13px;border-radius:30px;background:#10241d}
+.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#8eea8d;margin-right:7px;box-shadow:0 0 10px #8eea8d}
+.hero{display:flex;justify-content:space-between;align-items:end;margin:25px 0 18px;gap:20px}
+.eyebrow{color:var(--mint);font:11px 'DM Mono';letter-spacing:2px;text-transform:uppercase}
+h2{font-size:clamp(25px,4vw,39px);margin:8px 0 5px;letter-spacing:-1.5px}
+.subtitle{color:var(--muted);font-size:13px}
+.day{font:12px 'DM Mono';color:var(--gold);white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(290px,.85fr);gap:17px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.world-head{padding:17px 19px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+.panel-title{font-size:13px;font-weight:800;letter-spacing:.5px}
+.panel-sub{font:10px 'DM Mono';color:var(--muted);margin-top:4px}
+.live-tag{font:10px 'DM Mono';color:var(--mint);background:#1c4034;padding:7px 10px;border-radius:20px}
+#world{display:block;width:100%;height:auto;aspect-ratio:1.75;background:#102d2b}
+.world-foot{padding:12px 17px;display:flex;justify-content:space-between;gap:10px;color:var(--muted);font:10px 'DM Mono'}
+.world-foot span{color:var(--green)}
+.actions{display:flex;gap:9px;padding:14px 17px;border-top:1px solid var(--line);flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:#18352e;color:var(--text);padding:10px 14px;border-radius:10px;font-size:11px;font-weight:800;transition:.2s}
+.btn:hover{transform:translateY(-2px);border-color:var(--mint)}
+.btn.primary{background:var(--green);color:#10251b;border-color:var(--green)}
+.btn.primary:hover{background:#c7ffb6}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.sidebar{display:flex;flex-direction:column;gap:14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px}
+.stat{background:var(--panel2);padding:13px;border-radius:12px;border:1px solid #24463d}
+.stat-label{font:10px 'DM Mono';color:var(--muted);text-transform:uppercase}
+.stat-value{font-size:25px;font-weight:800;margin:5px 0 1px}
+.stat-note{font-size:10px;color:var(--muted)}
+.green{color:var(--green)}.gold{color:var(--gold)}.blue{color:#8ad9e7}.pink{color:#e9a9c8}
+.section{padding:16px 17px}
+.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.section-head h3{font-size:12px;margin:0}
+.section-head span{font:10px 'DM Mono';color:var(--muted)}
+.control{margin:15px 0}
+.control-top{display:flex;justify-content:space-between;font-size:11px;margin-bottom:9px}
+.control-top span:last-child{font:11px 'DM Mono';color:var(--green)}
+input[type=range]{width:100%;accent-color:var(--mint);cursor:pointer}
+.control-hint{font-size:9px;color:var(--muted);margin-top:5px}
+.species{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.species-card{background:var(--panel2);border:1px solid #24463d;border-radius:12px;padding:11px 8px;text-align:center}
+.species-card .emoji{font-size:21px}
+.species-card strong{display:block;font-size:17px;margin:5px 0 1px}
+.species-card small{font-size:9px;color:var(--muted)}
+.event-list{display:flex;flex-direction:column;gap:11px}
+.event{display:flex;gap:10px;align-items:flex-start;font-size:10px;color:#b8cfc2;line-height:1.5}
+.event-icon{width:25px;height:25px;border-radius:8px;background:#1d3d32;display:grid;place-items:center;flex:none}
+.event time{display:block;color:var(--muted);font:9px 'DM Mono';margin-top:3px}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:17px;margin-top:17px}
+.health-bar{height:8px;border-radius:20px;background:#254139;overflow:hidden;margin:12px 0 7px}
+.health-fill{height:100%;width:80%;background:linear-gradient(90deg,#57c99c,#b3ed91);border-radius:20px;transition:width .4s}
+.health-caption{display:flex;justify-content:space-between;color:var(--muted);font:10px 'DM Mono'}
+.tip{font-size:12px;line-height:1.7;color:#bfd3c6}
+.tip strong{color:var(--green)}
+footer{text-align:center;color:#617e70;font:10px 'DM Mono';padding:27px 0 5px;letter-spacing:1px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#d5f8c6;color:#10251b;padding:11px 17px;border-radius:10px;font-size:12px;font-weight:800;transition:.3s;z-index:5}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr}.sidebar .wide{grid-column:1/-1}}
+@media(max-width:560px){.app{padding:17px 13px}.hero{align-items:start;flex-direction:column}.sidebar,.bottom{display:flex;flex-direction:column}.world-foot{font-size:9px}.stat-value{font-size:22px}header{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <div class="logo">✳</div>
+    <div><h1>LUMEN GROVE</h1><small>INTERACTIVE NATURE SIMULATOR</small></div>
+  </div>
+  <div class="status"><i></i><span id="statusText">ECOSYSTEM ACTIVE</span></div>
+</header>
+
+<div class="hero">
+  <div>
+    <div class="eyebrow">✦ Your world, your rules</div>
+    <h2>A living little universe.</h2>
+    <div class="subtitle">Shape the environment. Watch nature find its balance.</div>
+  </div>
+  <div class="day" id="dayLabel">DAY 01 · MORNING</div>
+</div>
+
+<div class="layout">
+  <main class="panel">
+    <div class="world-head">
+      <div><div class="panel-title">THE GROVE</div><div class="panel-sub">A WINDOW INTO YOUR WORLD</div></div>
+      <div class="live-tag">● LIVE SIMULATION</div>
+    </div>
+    <canvas id="world" width="900" height="515"></canvas>
+    <div class="world-foot"><span id="weatherLabel">☀ CLEAR SKIES</span><span id="seasonLabel">SEASON · SPRING</span><span id="clockLabel">08:00</span></div>
+    <div class="actions">
+      <button class="btn primary" id="plantBtn">＋ Plant a seed</button>
+      <button class="btn" id="pauseBtn">Ⅱ Pause</button>
+      <button class="btn" id="resetBtn">↺ New world</button>
+    </div>
+  </main>
+
+  <aside class="sidebar">
+    <section class="panel wide">
+      <div class="world-head"><div><div class="panel-title">WORLD VITALS</div><div class="panel-sub">LIVE POPULATION COUNTER</div></div><span class="eyebrow">01 / 04</span></div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">🌳 Trees</div><div class="stat-value green" id="trees">24</div><div class="stat-note">Living plants</div></div>
+        <div class="stat"><div class="stat-label">🦋 Wildlife</div><div class="stat-value gold" id="wildlife">18</div><div class="stat-note">Tiny visitors</div></div>
+        <div class="stat"><div class="stat-label">💧 Water</div><div class="stat-value blue" id="water">72%</div><div class="stat-note">Soil moisture</div></div>
+        <div class="stat"><div class="stat-label">🌿 Biodiversity</div><div class="stat-value pink" id="biodiversity">86%</div><div class="stat-note">Species balance</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section">
+        <div class="section-head"><h3>ENVIRONMENT CONTROLS</h3><span>02 / 04</span></div>
+        <div class="control">
+          <div class="control-top"><label for="rain">🌧 Rainfall</label><span id="rainValue">45%</span></div>
+          <input id="rain" type="range" min="0" max="100" value="45">
+          <div class="control-hint">More rain means wetter soil.</div>
+        </div>
+        <div class="control">
+          <div class="control-top"><label for="sun">☀ Sunlight</label><span id="sunValue">70%</span></div>
+          <input id="sun" type="range" min="0" max="100" value="70">
+          <div class="control-hint">Plants need light to grow.</div>
+        </div>
+        <div class="control">
+          <div class="control-top"><label for="temp">🌡 Temperature</label><span id="tempValue">22°C</span></div>
+          <input id="temp" type="range" min="0" max="40" value="22">
+          <div class="control-hint">A comfortable climate helps life thrive.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="section">
+        <div class="section-head"><h3>THE INHABITANTS</h3><span>03 / 04</span></div>
+        <div class="species">
+          <div class="species-card"><div class="emoji">🌲</div><strong id="pineCount">12</strong><small>PINE TREES</small></div>
+          <div class="species-card"><div class="emoji">🌼</div><strong id="flowerCount">8</strong><small>FLOWERS</small></div>
+          <div class="species-card"><div class="emoji">🍄</div><strong id="mushroomCount">4</strong><small>FUNGI</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel wide">
+      <div class="section">
+        <div class="section-head"><h3>FIELD NOTES</h3><span>04 / 04</span></div>
+        <div class="event-list" id="events">
+          <div class="event"><div class="event-icon">🌱</div><div>Your grove is ready to grow.<time>JUST NOW</time></div></div>
+          <div class="event"><div class="event-icon">🦋</div><div>Pollinators have arrived in the meadow.<time>EARLIER</time></div></div>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<div class="bottom">
+  <section class="panel section">
+    <div class="section-head"><h3>ECOSYSTEM HEALTH</h3><span id="healthNumber">82 / 100</span></div>
+    <div class="health-bar"><div class="health-fill" id="healthFill"></div></div>
+    <div class="health-caption"><span>FRAGILE</span><span>BALANCED</span><span>THRIVING</span></div>
+  </section>
+  <section class="panel section">
+    <div class="section-head"><h3>GROVEKEEPER'S NOTE</h3><span>✧ A LITTLE ADVICE</span></div>
+    <div class="tip" id="tip">Your grove is off to a lovely start. <strong>Keep the soil moist</strong> and give your plants enough sunlight.</div>
+  </section>
+</div>
+<footer>MADE FOR CURIOUS MINDS · LUMEN GROVE © 2026</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('world');
+  const ctx = canvas.getContext('2d');
+
+  let state = {
+    day:1, hour:8, trees:24, wildlife:18, water:72,
+    flowers:8, mushrooms:4, paused:false, ticks:0,
+    rain:45, sun:70, temp:22, health:82
+  };
+  let plants = [];
+  let bugs = [];
+  let clouds = [];
+  let toastTimer;
+
+  const rand = (a,b) => Math.random()*(b-a)+a;
+  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+
+  function makeWorld(){
+    plants = [];
+    bugs = [];
+    clouds = [];
+    for(let i=0;i<state.trees;i++){
+      plants.push({x:rand(25,875),y:rand(310,440),size:rand(20,45),type:Math.random()<.7?'tree':'flower',phase:rand(0,6)});
+    }
+    for(let i=0;i<state.wildlife;i++) bugs.push({x:rand(20,880),y:rand(100,350),speed:rand(.25,.8),phase:rand(0,6)});
+    for(let i=0;i<7;i++) clouds.push({x:rand(-100,900),y:rand(35,170),w:rand(65,130),speed:rand(.12,.3)});
+  }
+
+  function roundedRect(x,y,w,h,r,color){
+    ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();
+  }
+
+  function draw(){
+    const w=900,h=515;
+    const sky=ctx.createLinearGradient(0,0,0,400);
+    sky.addColorStop(0,state.sun>55?'#183f48':'#172d3b');
+    sky.addColorStop(1,'#6a947c');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+
+    // Sun
+    const sunX=720, sunY=100;
+    ctx.globalAlpha=.15;ctx.fillStyle='#ffe9a7';ctx.beginPath();ctx.arc(sunX,sunY,65,0,Math.PI*2);ctx.fill();
+    ctx.globalAlpha=1;ctx.fillStyle='#ffe6a0';ctx.beginPath();ctx.arc(sunX,sunY,29,0,Math.PI*2);ctx.fill();
+
+    // Distant hills
+    ctx.fillStyle='#315d50';ctx.beginPath();ctx.moveTo(0,335);
+    ctx.quadraticCurveTo(170,190,350,325);ctx.quadraticCurveTo(580,180,900,320);
+    ctx.lineTo(900,515);ctx.lineTo(0,515);ctx.fill();
+
+    // Clouds
+    clouds.forEach(c=>{
+      ctx.globalAlpha=.6;ctx.fillStyle='#d3e4d0';
+      ctx.beginPath();ctx.arc(c.x,c.y,19,0,Math.PI*2);ctx.arc(c.x+22,c.y-10,25,0,Math.PI*2);ctx.arc(c.x+48,c.y,18,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=1;
+      if(!state.paused)c.x=(c.x+c.speed)%1020;
+      if(c.x>950)c.x=-100;
+    });
+
+    // Ground
+    const ground=ctx.createLinearGradient(0,320,0,515);
+    ground.addColorStop(0,'#3e7654');ground.addColorStop(1,'#163b30');
+    ctx.fillStyle=ground;ctx.fillRect(0,340,900,175);
+
+    // Grass details
+    for(let i=0;i<130;i++){
+      const x=(i*73)%900,y=rand(355,510);
+      ctx.strokeStyle=i%2?'#77a66b':'#2d6047';ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y-7);ctx.stroke();
+    }
+
+    // Plants
+    plants.forEach((p,i)=>{
+      const sway=Math.sin(state.ticks*.04+p.phase)*3;
+      if(p.type==='tree'){
+        ctx.fillStyle='#604d37';ctx.fillRect(p.x-5,p.y-p.size*.8,10,p.size*.8);
+        ctx.fillStyle=i%3===0?'#80b978':i%2?'#367c56':'#4d965f';
+        ctx.beginPath();ctx.arc(p.x+sway,p.y-p.size*.95,p.size*.48,0,Math.PI*2);
+        ctx.arc(p.x-p.size*.25+sway,p.y-p.size*.72,p.size*.34,0,Math.PI*2);
+        ctx.arc(p.x+p.size*.25+sway,p.y-p.size*.7,p.size*.33,0,Math.PI*2);ctx.fill();
+      }else{
+        ctx.strokeStyle='#b3d48a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+sway,p.y-17);ctx.stroke();
+        ctx.fillStyle='#f4d88a';ctx.beginPath();ctx.arc(p.x+sway,p.y-20,6,0,Math.PI*2);ctx.fill();
+        for(let j=0;j<5;j++){let a=j*Math.PI*2/5;ctx.fillStyle='#f6a9bd';ctx.beginPath();ctx.arc(p.x+sway+Math.cos(a)*7,p.y-20+Math.sin(a)*7,4,0,Math.PI*2);ctx.fill();}
+      }
+    });
+
+    // Wildlife
+    bugs.forEach((b,i)=>{
+      const x=b.x+Math.sin(state.ticks*.04+b.phase)*14;
+      const y=b.y+Math.cos(state.ticks*.035+b.phase)*9;
+      ctx.fillStyle=i%3===0?'#f8d58a':'#d5f4c0';
+      ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();
+      ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(x-5,y-3,3,0,Math.PI*2);ctx.arc(x+5,y-3,3,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+      if(!state.paused)b.x+=b.speed;
+      if(b.x>920)b.x=-20;
+    });
+
+    // Rain effect
+    if(state.rain>60){
+      ctx.strokeStyle='#b9e8ef88';ctx.lineWidth=1;
+      for(let i=0;i<65;i++){
+        let x=(i*137+state.ticks*3)%900,y=(i*83+state.ticks*5)%350;
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+12);ctx.stroke();
+      }
+    }
+
+    // Canvas label
+    roundedRect(18,18,150,34,9,'#0b211dbb');
+    ctx.fillStyle='#dff2d8';ctx.font='11px monospace';ctx.fillText('✦ GROVE / 001',30,40);
+  }
+
+  function updateStats(){
+    $('trees').textContent=state.trees;
+    $('wildlife').textContent=state.wildlife;
+    $('water').textContent=Math.round(state.water)+'%';
+    $('pineCount').textContent=Math.max(0,Math.round(state.trees*.6));
+    $('flowerCount').textContent=state.flowers;
+    $('mushroomCount').textContent=state.mushrooms;
+    const biodiversity=clamp(Math.round(45+state.flowers*2+state.mushrooms*2+state.wildlife*.5),0,100);
+    $('biodiversity').textContent=biodiversity+'%';
+    state.health=clamp(Math.round((state.water*.35)+(state.sun*.25)+(biodiversity*.4)-Math.abs(state.temp-22)*1.3),0,100);
+    $('healthNumber').textContent=state.health+' / 100';
+    $('healthFill').style.width=state.health+'%';
+    $('rainValue').textContent=state.rain+'%';
+    $('sunValue').textContent=state.sun+'%';
+    $('tempValue').textContent=state.temp+'°C';
+    $('rain').value=state.rain;$('sun').value=state.sun;$('temp').value=state.temp;
+    $('dayLabel').textContent='DAY '+String(state.day).padStart(2,'0')+' · '+(state.hour<12?'MORNING':state.hour<18?'AFTERNOON':'EVENING');
+    $('clockLabel').textContent=String(state.hour).padStart(2,'0')+':00';
+    $('weatherLabel').textContent=state.rain>65?'🌧 RAINY SKIES':state.sun>65?'☀ CLEAR SKIES':'☁ SOFT CLOUDS';
+    $('tip').innerHTML=state.water<35?'The soil is getting dry. <strong>Increase rainfall</strong> to help your plants recover.':state.sun<25?'Your plants need more light. <strong>Increase sunlight</strong> for healthier growth.':state.temp>33?'It is getting too hot! <strong>Lower the temperature</strong> to protect the grove.':state.health>85?'Your ecosystem is thriving! <strong>Keep your balance</strong> and let nature flourish.':'Your grove is doing well. <strong>Keep the environment balanced</strong> and watch life grow.';
+    $('statusText').textContent=state.paused?'SIMULATION PAUSED':'ECOSYSTEM ACTIVE';
+  }
+
+  function addEvent(icon,message){
+    const el=document.createElement('div');el.className='event';
+    const time=String(state.hour).padStart(2,'0')+':00 · DAY '+state.day;
+    el.innerHTML='<div class="event-icon">'+icon+'</div><div></div>';
+    el.lastChild.textContent=message;
+    const t=document.createElement('time');t.textContent=time;
+    el.lastChild.appendChild(t);
+    $('events').prepend(el);
+    while($('events').children.length>4)$('events').lastChild.remove();
+  }
+
+  function showToast(message){
+    $('toast').textContent=message;$('toast').classList.add('show');
+    clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2100);
+  }
+
+  function simulate(){
+    if(state.paused)return;
+    state.ticks++;
+    state.hour++;
+    if(state.hour>=24){state.hour=0;state.day++;addEvent('🌅','A new day begins in the grove.');}
+
+    const waterChange=(state.rain-35)*.018-(state.sun*.006);
+    state.water=clamp(state.water+waterChange,0,100);
+
+    if(state.water>35&&state.sun>30&&state.temp<34&&state.temp>7&&Math.random()<.13){
+      state.trees++;plants.push({x:rand(25,875),y:rand(365,445),size:rand(20,40),type:'tree',phase:rand(0,6)});
+      addEvent('🌱','A new tree has taken root!');
+    }
+    if(state.water<20&&Math.random()<.13&&state.trees>2){
+      state.trees--;const idx=plants.findIndex(p=>p.type==='tree');if(idx>=0)plants.splice(idx,1);
+      addEvent('🍂','A tree could not survive the dry soil.');
+    }
+    if(state.trees>8&&Math.random()<.1){
+      state.wildlife=clamp(state.wildlife+1,0,99);
+      bugs.push({x:rand(20,880),y:rand(100,350),speed:rand(.25,.8),phase:rand(0,6)});
+    }
+    if(state.water>45&&Math.random()<.06){state.flowers=clamp(state.flowers+1,0,99);}
+    if(state.ticks%5===0)updateStats();
+    if(state.ticks%3===0)save();
+  }
+
+  function save(){
+    try{localStorage.setItem('lumengrove-save',JSON.stringify(state));}catch(e){}
+  }
+  function load(){
+    try{
+      const saved=JSON.parse(localStorage.getItem('lumengrove-save'));
+      if(saved&&typeof saved==='object'){
+        Object.keys(state).forEach(k=>{if(k in saved)state[k]=saved[k];});
+      }
+    }catch(e){}
+  }
+
+  $('plantBtn').addEventListener('click',()=>{
+    if(state.trees>=99){showToast('Your grove is full!');return;}
+    state.trees++;state.flowers++;
+    plants.push({x:rand(35,865),y:rand(370,445),size:rand(20,40),type:'tree',phase:rand(0,6)});
+    addEvent('🌱','You planted a new tree. A little life begins!');
+    updateStats();save();showToast('A new tree has been planted!');
+  });
+
+  $('pauseBtn').addEventListener('click',()=>{
+    state.paused=!state.paused;
+    $('pauseBtn').textContent=state.paused?'▶ Resume':'Ⅱ Pause';
+    updateStats();showToast(state.paused?'Simulation paused':'Nature is moving again');
+  });
+
+  $('resetBtn').addEventListener('click',()=>{
+    if(!confirm('Start a fresh world? Your current grove will be replaced.'))return;
+    state={day:1,hour:8,trees:24,wildlife:18,water:72,flowers:8,mushrooms:4,paused:false,ticks:0,rain:45,sun:70,temp:22,health:82};
+    $('pauseBtn').textContent='Ⅱ Pause';
+    $('events').innerHTML='';
+    addEvent('🌱','A brand new grove has been created.');
+    makeWorld();updateStats();save();showToast('A fresh world awaits!');
+  });
+
+  ['rain','sun','temp'].forEach(id=>{
+    $(id).addEventListener('input',e=>{
+      state[id]=Number(e.target.value);updateStats();save();
+    });
+  });
+
+  function frame(){
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  load();
+  makeWorld();
+  updateStats();
+  frame();
+  setInterval(simulate,2200);
+})();
+</script>
+</body>
+</html>
