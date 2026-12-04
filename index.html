@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Aether Drift — An interactive generative particle universe. Shape gravity, light, and sound in a living cosmic canvas." />
+  <meta name="theme-color" content="#050510" />
+  <title>Aether Drift</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="universe"></canvas>
+
+    <!-- Top bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="logo-orb"></div>
+        <div class="brand-text">
+          <h1>Aether Drift</h1>
+          <span class="tagline">generative particle universe</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Particles</span>
+          <span class="stat-value" id="particle-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">FPS</span>
+          <span class="stat-value" id="fps">—</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Left control panel -->
+    <aside class="panel left-panel" id="left-panel">
+      <div class="panel-section">
+        <h2>Forces</h2>
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="attract" title="Attract particles (hold)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+            Attract
+          </button>
+          <button class="mode-btn" data-mode="repel" title="Repel particles (hold)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4l1.4-1.4M17 7l1.4-1.4"/></svg>
+            Repel
+          </button>
+          <button class="mode-btn" data-mode="vortex" title="Create swirling vortex">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 12c-3 0-5.5-1.5-5.5-4S9 4 12 4s5.5 1.5 5.5 4-2.5 4-5.5 4zm0 0c3 0 5.5 1.5 5.5 4s-2.5 4-5.5 4-5.5-1.5-5.5-4 2.5-4 5.5-4z"/></svg>
+            Vortex
+          </button>
+          <button class="mode-btn" data-mode="paint" title="Paint new particles">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/></svg>
+            Paint
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Universe</h2>
+        <div class="control-row">
+          <label>Gravity</label>
+          <input type="range" id="gravity" min="0" max="100" value="35" />
+        </div>
+        <div class="control-row">
+          <label>Friction</label>
+          <input type="range" id="friction" min="0" max="100" value="12" />
+        </div>
+        <div class="control-row">
+          <label>Trail</label>
+          <input type="range" id="trail" min="0" max="100" value="72" />
+        </div>
+        <div class="control-row">
+          <label>Glow</label>
+          <input type="range" id="glow" min="0" max="100" value="55" />
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Palette</h2>
+        <div class="palette-grid" id="palette-grid">
+          <button class="swatch active" data-palette="cosmic" style="--c1:#7b5cff;--c2:#00d4ff;--c3:#ff4d9e"></button>
+          <button class="swatch" data-palette="ember" style="--c1:#ff6b35;--c2:#f7c948;--c3:#ff2e63"></button>
+          <button class="swatch" data-palette="forest" style="--c1:#00c9a7;--c2:#92e6a7;--c3:#3d5a80"></button>
+          <button class="swatch" data-palette="mono" style="--c1:#e8e8e8;--c2:#a0a0a0;--c3:#ffffff"></button>
+          <button class="swatch" data-palette="aurora" style="--c1:#00ff9f;--c2:#00b8ff;--c3:#c77dff"></button>
+          <button class="swatch" data-palette="sunset" style="--c1:#ff9a76;--c2:#ff6b9d;--c3:#c44569"></button>
+        </div>
+      </div>
+
+      <div class="panel-section actions">
+        <button class="action-btn" id="btn-seed">✦ Seed Galaxy</button>
+        <button class="action-btn secondary" id="btn-clear">Clear Field</button>
+        <button class="action-btn secondary" id="btn-explode">💥 Shockwave</button>
+      </div>
+    </aside>
+
+    <!-- Right panel -->
+    <aside class="panel right-panel" id="right-panel">
+      <div class="panel-section">
+        <h2>Soundscape</h2>
+        <div class="toggle-row">
+          <span>Ambient</span>
+          <button class="toggle" id="toggle-sound" aria-pressed="false">
+            <span class="toggle-knob"></span>
+          </button>
+        </div>
+        <div class="control-row">
+          <label>Volume</label>
+          <input type="range" id="volume" min="0" max="100" value="40" />
+        </div>
+        <div class="control-row">
+          <label>Tone</label>
+          <input type="range" id="tone" min="0" max="100" value="55" />
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Presets</h2>
+        <div class="preset-list">
+          <button class="preset-btn" data-preset="galaxy">Spiral Galaxy</button>
+          <button class="preset-btn" data-preset="nebula">Living Nebula</button>
+          <button class="preset-btn" data-preset="orbit">Orbital Rings</button>
+          <button class="preset-btn" data-preset="storm">Particle Storm</button>
+          <button class="preset-btn" data-preset="calm">Still Waters</button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <h2>Export</h2>
+        <button class="action-btn secondary full" id="btn-snapshot">📷 Snapshot</button>
+        <button class="action-btn secondary full" id="btn-save">💾 Save Scene</button>
+        <button class="action-btn secondary full" id="btn-load">📂 Load Scene</button>
+      </div>
+    </aside>
+
+    <!-- Bottom hint -->
+    <footer class="hint-bar" id="hint-bar">
+      <span>Hold mouse / touch to interact · Scroll to change force radius · Space = pause · H = hide UI</span>
+    </footer>
+
+    <!-- Overlay for first visit -->
+    <div class="overlay" id="intro-overlay">
+      <div class="intro-card">
+        <div class="intro-orb"></div>
+        <h2>Welcome to Aether Drift</h2>
+        <p>Shape a living universe of light and motion. Use forces, paint stars, and let the field evolve.</p>
+        <ul>
+          <li><strong>Attract / Repel / Vortex</strong> — sculpt the flow</li>
+          <li><strong>Paint</strong> — birth new particles</li>
+          <li><strong>Presets</strong> — jump into curated scenes</li>
+          <li><strong>Soundscape</strong> — optional generative audio</li>
+        </ul>
+        <button class="action-btn" id="btn-enter">Enter the Drift</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
