@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Explorer — Modern Profile & Repo Viewer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            gh: {
+              bg: '#0d1117',
+              surface: '#161b22',
+              border: '#30363d',
+              text: '#c9d1d9',
+              muted: '#8b949e',
+              accent: '#58a6ff',
+              green: '#238636',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    /* Custom scrollbar for sleek look */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(139, 148, 158, 0.3);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(139, 148, 158, 0.5);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-gh-bg dark:text-gh-text min-h-screen transition-colors duration-200 selection:bg-blue-500/30">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/80 dark:bg-gh-bg/80 border-b border-slate-200 dark:border-gh-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="p-2 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-gh-bg shadow-sm">
+          <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-900 dark:text-white leading-none">GitHub Explorer</h1>
+          <p class="text-xs text-slate-500 dark:text-gh-muted mt-0.5 hidden sm:block">Discover profiles, repositories & stats</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Favorites Counter & Theme Toggle -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="nav-favorites-btn" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-gh-surface dark:hover:bg-slate-800 border border-slate-200 dark:border-gh-border transition-colors">
+          <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span class="hidden sm:inline">Favorites</span>
+          <span id="fav-count-badge" class="px-1.5 py-0.5 text-xs rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 font-semibold">0</span>
+        </button>
+
+        <button id="theme-toggle" aria-label="Toggle Dark Mode" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-gh-surface dark:hover:bg-slate-800 border border-slate-200 dark:border-gh-border text-slate-700 dark:text-gh-text transition-colors">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="sun-icon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="moon-icon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    
+    <!-- Search & Quick Presets Section -->
+    <section class="bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl p-4 sm:p-6 shadow-sm">
+      <form id="search-form" class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+            <svg class="w-5 h-5 text-slate-400 dark:text-gh-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <input
+            type="text"
+            id="username-input"
+            placeholder="Enter GitHub username (e.g., octocat, torvalds, vercel)..."
+            class="w-full pl-11 pr-4 py-3 rounded-xl bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gh-muted focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all"
+            required
+          />
+        </div>
+        <button
+          type="submit"
+          class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold shadow-sm transition-all flex items-center justify-center gap-2"
+        >
+          <span>Search</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </button>
+      </form>
+
+      <!-- Quick-select Preset Buttons -->
+      <div class="mt-4 flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+        <span class="text-slate-500 dark:text-gh-muted font-medium mr-1">Try presets:</span>
+        <button type="button" data-preset="octocat" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-gh-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-gh-border text-slate-700 dark:text-gh-text font-medium transition-colors">@octocat</button>
+        <button type="button" data-preset="torvalds" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-gh-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-gh-border text-slate-700 dark:text-gh-text font-medium transition-colors">@torvalds</button>
+        <button type="button" data-preset="vercel" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-gh-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-gh-border text-slate-700 dark:text-gh-text font-medium transition-colors">@vercel</button>
+        <button type="button" data-preset="gaearon" class="preset-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-gh-bg dark:hover:bg-slate-800 border border-slate-200 dark:border-gh-border text-slate-700 dark:text-gh-text font-medium transition-colors">@gaearon</button>
+      </div>
+    </section>
+
+    <!-- Error Banner (Hidden by default) -->
+    <div id="error-banner" class="hidden bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/60 rounded-2xl p-5 text-red-800 dark:text-red-300 flex items-start gap-4">
+      <svg class="w-6 h-6 shrink-0 text-red-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div>
+        <h3 id="error-title" class="font-bold text-base">Error</h3>
+        <p id="error-message" class="text-sm mt-1 opacity-90"></p>
+      </div>
+    </div>
+
+    <!-- Loading Skeleton (Hidden by default) -->
+    <div id="loading-skeleton" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
+      <div class="lg:col-span-4 bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl p-6 space-y-4 h-96">
+        <div class="flex items-center gap-4">
+          <div class="w-20 h-20 rounded-full bg-slate-200 dark:bg-slate-700"></div>
+          <div class="space-y-2 flex-1">
+            <div class="h-5 bg-slate-200 dark:bg-slate-700 rounded w-3/4"></div>
+            <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-1/2"></div>
+          </div>
+        </div>
+        <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-full mt-4"></div>
+        <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-5/6"></div>
+        <div class="grid grid-cols-3 gap-3 pt-4">
+          <div class="h-16 bg-slate-200 dark:bg-slate-700 rounded-xl"></div>
+          <div class="h-16 bg-slate-200 dark:bg-slate-700 rounded-xl"></div>
+          <div class="h-16 bg-slate-200 dark:bg-slate-700 rounded-xl"></div>
+        </div>
+      </div>
+      <div class="lg:col-span-8 space-y-4">
+        <div class="h-24 bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl"></div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="h-40 bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl"></div>
+          <div class="h-40 bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl"></div>
+          <div class="h-40 bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl"></div>
+          <div class="h-40 bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Dashboard Grid -->
+    <div id="dashboard-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Column: User Profile Card -->
+      <aside class="lg:col-span-4 space-y-6">
+        <div class="bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl p-6 shadow-sm">
+          <!-- Avatar & Name -->
+          <div class="flex flex-col sm:flex-row lg:flex-col items-center sm:items-start lg:items-center text-center sm:text-left lg:text-center gap-4">
+            <img
+              id="profile-avatar"
+              src=""
+              alt="User Avatar"
+              onerror="this.src='https://placehold.co/160x160/161b22/c9d1d9?text=GH'"
+              class="w-24 h-24 sm:w-28 sm:h-28 rounded-full border-4 border-slate-100 dark:border-gh-border shadow-md object-cover"
+            />
+            <div>
+              <h2 id="profile-name" class="text-2xl font-bold text-slate-900 dark:text-white"></h2>
+              <a id="profile-login" href="#" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-gh-accent hover:underline font-medium text-sm inline-flex items-center gap-1 mt-0.5">
+                <span></span>
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+              </a>
+            </div>
+          </div>
+
+          <!-- Bio -->
+          <p id="profile-bio" class="mt-4 text-sm text-slate-600 dark:text-gh-text leading-relaxed text-center sm:text-left lg:text-center"></p>
+
+          <!-- Stats Grid -->
+          <div class="grid grid-cols-3 gap-2.5 mt-6">
+            <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200/80 dark:border-gh-border rounded-xl p-3 text-center">
+              <div id="stat-repos" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+              <div class="text-xs text-slate-500 dark:text-gh-muted font-medium">Repos</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200/80 dark:border-gh-border rounded-xl p-3 text-center">
+              <div id="stat-followers" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+              <div class="text-xs text-slate-500 dark:text-gh-muted font-medium">Followers</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200/80 dark:border-gh-border rounded-xl p-3 text-center">
+              <div id="stat-following" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+              <div class="text-xs text-slate-500 dark:text-gh-muted font-medium">Following</div>
+            </div>
+          </div>
+
+          <!-- Meta Details (Company, Location, Website, Joined) -->
+          <div class="mt-6 pt-5 border-t border-slate-200 dark:border-gh-border space-y-3 text-sm">
+            <div id="meta-company" class="flex items-center gap-3 text-slate-600 dark:text-gh-text">
+              <svg class="w-4 h-4 text-slate-400 dark:text-gh-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+              </svg>
+              <span class="truncate"></span>
+            </div>
+            <div id="meta-location" class="flex items-center gap-3 text-slate-600 dark:text-gh-text">
+              <svg class="w-4 h-4 text-slate-400 dark:text-gh-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span class="truncate"></span>
+            </div>
+            <div id="meta-blog" class="flex items-center gap-3 text-slate-600 dark:text-gh-text">
+              <svg class="w-4 h-4 text-slate-400 dark:text-gh-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+              <a href="#" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-gh-accent hover:underline truncate"></a>
+            </div>
+            <div id="meta-joined" class="flex items-center gap-3 text-slate-600 dark:text-gh-text">
+              <svg class="w-4 h-4 text-slate-400 dark:text-gh-muted shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              <span></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Languages Summary Card -->
+        <div id="languages-card" class="bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl p-6 shadow-sm">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-gh-muted mb-4">Top Languages</h3>
+          <div id="languages-bar" class="h-3 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-gh-bg mb-4"></div>
+          <div id="languages-legend" class="flex flex-wrap gap-x-4 gap-y-2 text-xs"></div>
+        </div>
+      </aside>
+
+      <!-- Right Column: Repositories & Favorites -->
+      <section class="lg:col-span-8 space-y-5">
+        
+        <!-- Tabs & Filters Bar -->
+        <div class="bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl p-4 shadow-sm space-y-4">
+          <!-- View Mode Tabs -->
+          <div class="flex items-center justify-between border-b border-slate-200 dark:border-gh-border pb-3">
+            <div class="flex items-center gap-2">
+              <button id="tab-repos" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition-colors">
+                Repositories <span id="repo-count-tab" class="ml-1 opacity-80 text-xs">(0)</span>
+              </button>
+              <button id="tab-favorites" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-gh-muted hover:bg-slate-100 dark:hover:bg-gh-bg transition-colors">
+                Favorites <span id="fav-count-tab" class="ml-1 opacity-80 text-xs">(0)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <!-- Live Search -->
+            <div class="sm:col-span-6 relative">
+              <input
+                type="text"
+                id="repo-search"
+                placeholder="Filter repositories by name..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-gh-muted focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              <svg class="w-4 h-4 text-slate-400 dark:text-gh-muted absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+
+            <!-- Language Filter -->
+            <div class="sm:col-span-3">
+              <select id="repo-language-filter" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="all">All Languages</option>
+              </select>
+            </div>
+
+            <!-- Sort Filter -->
+            <div class="sm:col-span-3">
+              <select id="repo-sort" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="updated">Sort: Recently Updated</option>
+                <option value="stars">Sort: Most Stars</option>
+                <option value="forks">Sort: Most Forks</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Repositories Grid -->
+        <div id="repos-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+        <!-- Empty State for Repos / Favorites -->
+        <div id="repos-empty" class="hidden bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl p-10 text-center">
+          <svg class="w-12 h-12 mx-auto text-slate-300 dark:text-gh-muted mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+          </svg>
+          <h3 class="text-base font-semibold text-slate-900 dark:text-white">No repositories found</h3>
+          <p class="text-sm text-slate-500 dark:text-gh-muted mt-1">Try adjusting your search or filter criteria.</p>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- Repository Detail Modal -->
+  <div id="repo-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border rounded-2xl max-w-2xl w-full p-6 shadow-2xl transform transition-all max-h-[90vh] overflow-y-auto">
+      <!-- Modal Header -->
+      <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-gh-border pb-4">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 id="modal-repo-name" class="text-xl font-bold text-slate-900 dark:text-white"></h3>
+            <span id="modal-repo-visibility" class="px-2 py-0.5 text-xs font-medium rounded-full border border-slate-200 dark:border-gh-border text-slate-600 dark:text-gh-muted">Public</span>
+          </div>
+          <p id="modal-repo-owner" class="text-xs text-slate-500 dark:text-gh-muted mt-1"></p>
+        </div>
+        <button id="modal-close-btn" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-gh-bg transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="py-5 space-y-5">
+        <p id="modal-repo-desc" class="text-sm text-slate-600 dark:text-gh-text leading-relaxed"></p>
+
+        <!-- Topics -->
+        <div id="modal-repo-topics" class="flex flex-wrap gap-2"></div>
+
+        <!-- Stats Row -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border rounded-xl p-3 text-center">
+            <div id="modal-stat-stars" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+            <div class="text-xs text-slate-500 dark:text-gh-muted">Stars</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border rounded-xl p-3 text-center">
+            <div id="modal-stat-forks" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+            <div class="text-xs text-slate-500 dark:text-gh-muted">Forks</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border rounded-xl p-3 text-center">
+            <div id="modal-stat-issues" class="text-lg font-bold text-slate-900 dark:text-white">0</div>
+            <div class="text-xs text-slate-500 dark:text-gh-muted">Open Issues</div>
+          </div>
+          <div class="bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border rounded-xl p-3 text-center">
+            <div id="modal-stat-license" class="text-sm font-bold text-slate-900 dark:text-white truncate pt-1">None</div>
+            <div class="text-xs text-slate-500 dark:text-gh-muted">License</div>
+          </div>
+        </div>
+
+        <!-- Clone URL Copy Box -->
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-gh-muted mb-2">Clone HTTPS URL</label>
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              id="modal-clone-url"
+              readonly
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-gh-bg border border-slate-200 dark:border-gh-border text-xs sm:text-sm font-mono text-slate-700 dark:text-gh-text focus:outline-none"
+            />
+            <button id="modal-copy-btn" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-gh-bg text-sm font-semibold transition-colors shrink-0">
+              Copy
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pt-4 border-t border-slate-200 dark:border-gh-border flex items-center justify-between gap-3">
+        <button id="modal-fav-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-gh-border hover:bg-slate-100 dark:hover:bg-gh-bg text-sm font-semibold transition-colors">
+          <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+          </svg>
+          <span>Bookmark</span>
+        </button>
+
+        <a id="modal-github-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors">
+          <span>View on GitHub</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    (function () {
+      // --- State Management ---
+      const state = {
+        user: null,
+        repos: [],
+        favorites: JSON.parse(localStorage.getItem('gh_explorer_favorites') || '[]'),
+        activeTab: 'repos', // 'repos' | 'favorites'
+        currentModalRepo: null,
+      };
+
+      // --- Language Color Map (GitHub Style) ---
+      const LANG_COLORS = {
+        JavaScript: '#f1e05a',
+        TypeScript: '#3178c6',
+        Python: '#3572A5',
+        HTML: '#e34c26',
+        CSS: '#563d7c',
+        Java: '#b07219',
+        'C++': '#f34b7d',
+        C: '#555555',
+        'C#': '#178600',
+        Go: '#00ADD8',
+        Rust: '#dea584',
+        Ruby: '#701516',
+        PHP: '#4F5D95',
+        Swift: '#F05138',
+        Kotlin: '#A97BFF',
+        Shell: '#89e051',
+        Vue: '#41b883',
+        Dart: '#00B4AB',
+      };
+
+      // --- DOM Elements ---
+      const el = {
+        html: document.documentElement,
+        themeToggle: document.getElementById('theme-toggle'),
+        searchForm: document.getElementById('search-form'),
+        usernameInput: document.getElementById('username-input'),
+        presetBtns: document.querySelectorAll('.preset-btn'),
+        errorBanner: document.getElementById('error-banner'),
+        errorTitle: document.getElementById('error-title'),
+        errorMessage: document.getElementById('error-message'),
+        loadingSkeleton: document.getElementById('loading-skeleton'),
+        dashboardContent: document.getElementById('dashboard-content'),
+        // Profile
+        avatar: document.getElementById('profile-avatar'),
+        name: document.getElementById('profile-name'),
+        login: document.getElementById('profile-login'),
+        bio: document.getElementById('profile-bio'),
+        statRepos: document.getElementById('stat-repos'),
+        statFollowers: document.getElementById('stat-followers'),
+        statFollowing: document.getElementById('stat-following'),
+        metaCompany: document.getElementById('meta-company'),
+        metaLocation: document.getElementById('meta-location'),
+        metaBlog: document.getElementById('meta-blog'),
+        metaJoined: document.getElementById('meta-joined'),
+        // Languages
+        languagesCard: document.getElementById('languages-card'),
+        languagesBar: document.getElementById('languages-bar'),
+        languagesLegend: document.getElementById('languages-legend'),
+        // Repos & Tabs
+        tabRepos: document.getElementById('tab-repos'),
+        tabFavorites: document.getElementById('tab-favorites'),
+        navFavoritesBtn: document.getElementById('nav-favorites-btn'),
+        favCountBadge: document.getElementById('fav-count-badge'),
+        repoCountTab: document.getElementById('repo-count-tab'),
+        favCountTab: document.getElementById('fav-count-tab'),
+        repoSearch: document.getElementById('repo-search'),
+        repoLangFilter: document.getElementById('repo-language-filter'),
+        repoSort: document.getElementById('repo-sort'),
+        reposGrid: document.getElementById('repos-grid'),
+        reposEmpty: document.getElementById('repos-empty'),
+        // Modal
+        modal: document.getElementById('repo-modal'),
+        modalCloseBtn: document.getElementById('modal-close-btn'),
+        modalName: document.getElementById('modal-repo-name'),
+        modalVisibility: document.getElementById('modal-repo-visibility'),
+        modalOwner: document.getElementById('modal-repo-owner'),
+        modalDesc: document.getElementById('modal-repo-desc'),
+        modalTopics: document.getElementById('modal-repo-topics'),
+        modalStars: document.getElementById('modal-stat-stars'),
+        modalForks: document.getElementById('modal-stat-forks'),
+        modalIssues: document.getElementById('modal-stat-issues'),
+        modalLicense: document.getElementById('modal-stat-license'),
+        modalCloneUrl: document.getElementById('modal-clone-url'),
+        modalCopyBtn: document.getElementById('modal-copy-btn'),
+        modalFavBtn: document.getElementById('modal-fav-btn'),
+        modalGithubLink: document.getElementById('modal-github-link'),
+        toastContainer: document.getElementById('toast-container'),
+      };
+
+      // --- Theme Initialization ---
+      function initTheme() {
+        const savedTheme = localStorage.getItem('gh_explorer_theme');
+        if (savedTheme === 'light') {
+          el.html.classList.remove('dark');
+        } else {
+          el.html.classList.add('dark');
+        }
+      }
+
+      el.themeToggle.addEventListener('click', () => {
+        el.html.classList.toggle('dark');
+        const isDark = el.html.classList.contains('dark');
+        localStorage.setItem('gh_explorer_theme', isDark ? 'dark' : 'light');
+      });
+
+      // --- Toast Notification Helper ---
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        const bgClass = type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'error'
+          ? 'bg-red-600 text-white'
+          : 'bg-slate-900 dark:bg-white text-white dark:text-gh-bg';
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('translate-y-2', 'opacity-0');
+          setTimeout(() => toast.remove(), 300);
+        }, 2800);
+      }
+
+      // --- Formatters ---
+      function formatNumber(num) {
+        if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+        if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
+        return num.toString();
+      }
+
+      function formatDate(dateStr) {
+        return new Date(dateStr).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+        });
+      }
+
+      // --- API Fetching ---
+      async function fetchGitHubProfile(username) {
+        const cleanUser = username.trim();
+        if (!cleanUser) return;
+
+        // UI State: Loading
+        el.errorBanner.classList.add('hidden');
+        el.dashboardContent.classList.add('hidden');
+        el.loadingSkeleton.classList.remove('hidden');
+
+        try {
+          const [userRes, reposRes] = await Promise.all([
+            fetch(`https://api.github.com/users/${encodeURIComponent(cleanUser)}`),
+            fetch(`https://api.github.com/users/${encodeURIComponent(cleanUser)}/repos?per_page=100&sort=updated`),
+          ]);
+
+          if (!userRes.ok) {
+            if (userRes.status === 404) {
+              throw new Error(`User "${cleanUser}" not found on GitHub.`);
+            } else if (userRes.status === 403) {
+              throw new Error('GitHub API rate limit exceeded. Please wait a few minutes and try again.');
+            } else {
+              throw new Error(`Failed to fetch profile (Status: ${userRes.status}).`);
+            }
+          }
+
+          const userData = await userRes.json();
+          const reposData = reposRes.ok ? await reposRes.json() : [];
+
+          state.user = userData;
+          state.repos = reposData;
+          state.activeTab = 'repos';
+
+          renderProfile(userData);
+          renderLanguages(reposData);
+          populateLanguageFilter(reposData);
+          updateTabUI();
+          renderRepositories();
+
+          el.loadingSkeleton.classList.add('hidden');
+          el.dashboardContent.classList.remove('hidden');
+        } catch (err) {
+          el.loadingSkeleton.classList.add('hidden');
+          el.errorTitle.textContent = 'Unable to load GitHub data';
+          el.errorMessage.textContent = err.message;
+          el.errorBanner.classList.remove('hidden');
+        }
+      }
+
+      // --- Render Profile ---
+      function renderProfile(user) {
+        el.avatar.src = user.avatar_url;
+        el.name.textContent = user.name || user.login;
+        el.login.href = user.html_url;
+        el.login.querySelector('span').textContent = `@${user.login}`;
+        el.bio.textContent = user.bio || 'This user has no bio.';
+
+        el.statRepos.textContent = formatNumber(user.public_repos);
+        el.statFollowers.textContent = formatNumber(user.followers);
+        el.statFollowing.textContent = formatNumber(user.following);
+
+        // Meta fields
+        setMetaField(el.metaCompany, user.company);
+        setMetaField(el.metaLocation, user.location);
+        setMetaField(el.metaJoined, `Joined ${formatDate(user.created_at)}`);
+
+        if (user.blog) {
+          el.metaBlog.classList.remove('hidden');
+          const url = user.blog.startsWith('http') ? user.blog : `https://${user.blog}`;
+          const link = el.metaBlog.querySelector('a');
+          link.href = url;
+          link.textContent = user.blog;
+        } else {
+          el.metaBlog.classList.add('hidden');
+        }
+      }
+
+      function setMetaField(container, value) {
+        if (value) {
+          container.classList.remove('hidden');
+          container.querySelector('span').textContent = value;
+        } else {
+          container.classList.add('hidden');
+        }
+      }
+
+      // --- Render Top Languages ---
+      function renderLanguages(repos) {
+        const counts = {};
+        let total = 0;
+
+        repos.forEach((repo) => {
+          if (repo.language) {
+            counts[repo.language] = (counts[repo.language] || 0) + 1;
+            total++;
+          }
+        });
+
+        el.languagesBar.innerHTML = '';
+        el.languagesLegend.innerHTML = '';
+
+        if (total === 0) {
+          el.languagesCard.classList.add('hidden');
+          return;
+        }
+        el.languagesCard.classList.remove('hidden');
+
+        const sorted = Object.entries(counts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 6);
+
+        sorted.forEach(([lang, count]) => {
+          const pct = ((count / total) * 100).toFixed(1);
+          const color = LANG_COLORS[lang] || '#8b949e';
+
+          const barSeg = document.createElement('div');
+          barSeg.style.width = `${pct}%`;
+          barSeg.style.backgroundColor = color;
+          barSeg.title = `${lang}: ${pct}%`;
+          el.languagesBar.appendChild(barSeg);
+
+          const legendItem = document.createElement('div');
+          legendItem.className = 'flex items-center gap-1.5 text-slate-700 dark:text-gh-text';
+          legendItem.innerHTML = `
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color}"></span>
+            <span class="font-medium">${lang}</span>
+            <span class="text-slate-400 dark:text-gh-muted">${pct}%</span>
+          `;
+          el.languagesLegend.appendChild(legendItem);
+        });
+      }
+
+      // --- Populate Language Dropdown ---
+      function populateLanguageFilter(repos) {
+        const langs = [...new Set(repos.map((r) => r.language).filter(Boolean))].sort();
+        el.repoLangFilter.innerHTML = '<option value="all">All Languages</option>';
+        langs.forEach((lang) => {
+          const opt = document.createElement('option');
+          opt.value = lang;
+          opt.textContent = lang;
+          el.repoLangFilter.appendChild(opt);
+        });
+      }
+
+      // --- Favorites Management ---
+      function isFavorited(repoId) {
+        return state.favorites.some((f) => f.id === repoId);
+      }
+
+      function toggleFavorite(repo) {
+        if (isFavorited(repo.id)) {
+          state.favorites = state.favorites.filter((f) => f.id !== repo.id);
+          showToast(`Removed "${repo.name}" from favorites`);
+        } else {
+          state.favorites.unshift(repo);
+          showToast(`Saved "${repo.name}" to favorites`, 'success');
+        }
+        localStorage.setItem('gh_explorer_favorites', JSON.stringify(state.favorites));
+        updateFavoriteCounters();
+        renderRepositories();
+        if (state.currentModalRepo && state.currentModalRepo.id === repo.id) {
+          updateModalFavButton(repo);
+        }
+      }
+
+      function updateFavoriteCounters() {
+        const count = state.favorites.length;
+        el.favCountBadge.textContent = count;
+        el.favCountTab.textContent = `(${count})`;
+        el.repoCountTab.textContent = `(${state.repos.length})`;
+      }
+
+      // --- Render Repositories ---
+      function renderRepositories() {
+        const sourceList = state.activeTab === 'repos' ? state.repos : state.favorites;
+        const query = el.repoSearch.value.trim().toLowerCase();
+        const langFilter = el.repoLangFilter.value;
+        const sortBy = el.repoSort.value;
+
+        let filtered = sourceList.filter((repo) => {
+          const matchesQuery =
+            repo.name.toLowerCase().includes(query) ||
+            (repo.description && repo.description.toLowerCase().includes(query));
+          const matchesLang = langFilter === 'all' || repo.language === langFilter;
+          return matchesQuery && matchesLang;
+        });
+
+        filtered.sort((a, b) => {
+          if (sortBy === 'stars') return b.stargazers_count - a.stargazers_count;
+          if (sortBy === 'forks') return b.forks_count - a.forks_count;
+          return new Date(b.updated_at) - new Date(a.updated_at);
+        });
+
+        el.reposGrid.innerHTML = '';
+
+        if (filtered.length === 0) {
+          el.reposEmpty.classList.remove('hidden');
+          return;
+        }
+        el.reposEmpty.classList.add('hidden');
+
+        filtered.forEach((repo) => {
+          const fav = isFavorited(repo.id);
+          const langColor = LANG_COLORS[repo.language] || '#8b949e';
+
+          const card = document.createElement('div');
+          card.className =
+            'group bg-white dark:bg-gh-surface border border-slate-200 dark:border-gh-border hover:border-blue-500/60 dark:hover:border-gh-accent/60 rounded-2xl p-5 shadow-sm transition-all flex flex-col justify-between cursor-pointer';
+
+          card.innerHTML = `
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h4 class="font-bold text-slate-900 dark:text-gh-accent group-hover:underline truncate text-base">${repo.name}</h4>
+                <button class="fav-card-btn p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-gh-bg transition-colors shrink-0" title="${fav ? 'Remove bookmark' : 'Bookmark repository'}">
+                  <svg class="w-4 h-4 ${fav ? 'text-amber-500 fill-current' : 'text-slate-400 dark:text-gh-muted'}" fill="${fav ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
+                  </svg>
+                </button>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-600 dark:text-gh-muted mt-2 line-clamp-2 leading-relaxed">
+                ${repo.description || 'No description provided.'}
+              </p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-gh-border/60 flex items-center justify-between text-xs text-slate-500 dark:text-gh-muted">
+              <div class="flex items-center gap-3">
+                ${
+                  repo.language
+                    ? `<span class="flex items-center gap-1.5 font-medium text-slate-700 dark:text-gh-text">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${langColor}"></span>
+                        ${repo.language}
+                      </span>`
+                    : ''
+                }
+                <span class="flex items-center gap-1" title="Stars">
+                  <svg class="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" /></svg>
+                  ${formatNumber(repo.stargazers_count)}
+                </span>
+                <span class="flex items-center gap-1" title="Forks">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+                  ${formatNumber(repo.forks_count)}
+                </span>
+              </div>
+              <span>Updated ${formatDate(repo.updated_at)}</span>
+            </div>
+          `;
+
+          // Open modal on card click, except when clicking bookmark button
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('.fav-card-btn')) {
+              e.stopPropagation();
+              toggleFavorite(repo);
+              return;
+            }
+            openRepoModal(repo);
+          });
+
+          el.reposGrid.appendChild(card);
+        });
+      }
+
+      // --- Tab Switching ---
+      function updateTabUI() {
+        updateFavoriteCounters();
+        if (state.activeTab === 'repos') {
+          el.tabRepos.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition-colors';
+          el.tabFavorites.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-gh-muted hover:bg-slate-100 dark:hover:bg-gh-bg transition-colors';
+        } else {
+          el.tabFavorites.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition-colors';
+          el.tabRepos.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-gh-muted hover:bg-slate-100 dark:hover:bg-gh-bg transition-colors';
+        }
+      }
+
+      // --- Modal Logic ---
+      function openRepoModal(repo) {
+        state.currentModalRepo = repo;
+        el.modalName.textContent = repo.name;
+        el.modalVisibility.textContent = repo.private ? 'Private' : 'Public';
+        el.modalOwner.textContent = `by ${repo.owner ? repo.owner.login : state.user?.login || ''}`;
+        el.modalDesc.textContent = repo.description || 'No description provided for this repository.';
+
+        el.modalTopics.innerHTML = '';
+        if (repo.topics && repo.topics.length > 0) {
+          repo.topics.forEach((topic) => {
+            const span = document.createElement('span');
+            span.className = 'px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-gh-accent border border-blue-200/60 dark:border-blue-800/50';
+            span.textContent = topic;
+            el.modalTopics.appendChild(span);
+          });
+        }
+
+        el.modalStars.textContent = formatNumber(repo.stargazers_count);
+        el.modalForks.textContent = formatNumber(repo.forks_count);
+        el.modalIssues.textContent = formatNumber(repo.open_issues_count);
+        el.modalLicense.textContent = repo.license ? repo.license.spdx_id || repo.license.name : 'None';
+
+        el.modalCloneUrl.value = repo.clone_url;
+        el.modalGithubLink.href = repo.html_url;
+        updateModalFavButton(repo);
+
+        el.modal.classList.remove('hidden');
+        el.modal.classList.add('flex');
+      }
+
+      function updateModalFavButton(repo) {
+        const fav = isFavorited(repo.id);
+        el.modalFavBtn.querySelector('span').textContent = fav ? 'Bookmarked' : 'Bookmark';
+      }
+
+      function closeRepoModal() {
+        el.modal.classList.add('hidden');
+        el.modal.classList.remove('flex');
+        state.currentModalRepo = null;
+      }
+
+      // --- Event Listeners ---
+      el.searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        fetchGitHubProfile(el.usernameInput.value);
+      });
+
+      el.presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const username = btn.dataset.preset;
+          el.usernameInput.value = username;
+          fetchGitHubProfile(username);
+        });
+      });
+
+      el.tabRepos.addEventListener('click', () => {
+        state.activeTab = 'repos';
+        updateTabUI();
+        renderRepositories();
+      });
+
+      el.tabFavorites.addEventListener('click', () => {
+        state.activeTab = 'favorites';
+        updateTabUI();
+        renderRepositories();
+      });
+
+      el.navFavoritesBtn.addEventListener('click', () => {
+        state.activeTab = 'favorites';
+        updateTabUI();
+        renderRepositories();
+        el.tabFavorites.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      el.repoSearch.addEventListener('input', renderRepositories);
+      el.repoLangFilter.addEventListener('change', renderRepositories);
+      el.repoSort.addEventListener('change', renderRepositories);
+
+      el.modalCloseBtn.addEventListener('click', closeRepoModal);
+      el.modal.addEventListener('click', (e) => {
+        if (e.target === el.modal) closeRepoModal();
+      });
+
+      el.modalCopyBtn.addEventListener('click', () => {
+        el.modalCloneUrl.select();
+        el.modalCloneUrl.setSelectionRange(0, 99999);
+        try {
+          document.execCommand('copy');
+          showToast('Clone URL copied to clipboard!', 'success');
+        } catch (err) {
+          showToast('Failed to copy URL', 'error');
+        }
+      });
+
+      el.modalFavBtn.addEventListener('click', () => {
+        if (state.currentModalRepo) {
+          toggleFavorite(state.currentModalRepo);
+        }
+      });
+
+      // --- Initialize App ---
+      initTheme();
+      updateFavoriteCounters();
+      el.usernameInput.value = 'octocat';
+      fetchGitHubProfile('octocat');
+    })();
+  </script>
+</body>
+</html>
