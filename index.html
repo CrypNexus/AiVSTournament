@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON PULSE — Audio-Reactive Physics Sequencer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* Custom Cyberpunk / Cosmic Styling */
+    :root {
+      --neon-cyan: #00f3ff;
+      --neon-pink: #ff007f;
+      --neon-purple: #9d4edd;
+      --neon-amber: #ffbe0b;
+      --neon-green: #00f5d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #05060b;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      touch-action: none;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    /* Glassmorphic HUD panels */
+    .glass-panel {
+      background: rgba(10, 14, 26, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255, 255, 255, 0.1);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--neon-cyan);
+      box-shadow: 0 0 10px var(--neon-cyan);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+
+    /* Active Tool Glows */
+    .tool-btn {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tool-btn.active-emitter {
+      background: rgba(0, 243, 255, 0.18);
+      border-color: #00f3ff;
+      color: #00f3ff;
+      box-shadow: 0 0 16px rgba(0, 243, 255, 0.35);
+    }
+    .tool-btn.active-node {
+      background: rgba(255, 0, 127, 0.18);
+      border-color: #ff007f;
+      color: #ff007f;
+      box-shadow: 0 0 16px rgba(255, 0, 127, 0.35);
+    }
+    .tool-btn.active-gravity {
+      background: rgba(157, 78, 221, 0.22);
+      border-color: #b565f7;
+      color: #d09eff;
+      box-shadow: 0 0 16px rgba(157, 78, 221, 0.4);
+    }
+    .tool-btn.active-repulsor {
+      background: rgba(255, 190, 11, 0.18);
+      border-color: #ffbe0b;
+      color: #ffbe0b;
+      box-shadow: 0 0 16px rgba(255, 190, 11, 0.35);
+    }
+    .tool-btn.active-eraser {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: #ef4444;
+      color: #f87171;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+    }
+
+    /* Hide scrollbar for mobile toolbars */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes pulse-slow {
+      0%, 100% { opacity: 0.75; }
+      50% { opacity: 1; }
+    }
+    .animate-pulse-slow {
+      animation: pulse-slow 3s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden bg-[#05060b]">
+
+  <!-- Full-Screen Physics & Visuals Canvas -->
+  <canvas id="pulseCanvas" class="block w-full h-full cursor-crosshair"></canvas>
+
+  <!-- Top HUD Bar -->
+  <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand Title -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_12px_#00f3ff] animate-pulse"></div>
+      <div>
+        <h1 class="font-display text-sm sm:text-base font-bold tracking-wider text-white leading-none">
+          NEON <span class="text-cyan-400">PULSE</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 tracking-widest uppercase mt-0.5 hidden sm:block">Physics Sequencer</p>
+      </div>
+    </div>
+
+    <!-- Center/Right Controls: Presets, Play/Pause, Clear, Mute -->
+    <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 sm:gap-2 pointer-events-auto">
+      <!-- Preset Selector -->
+      <select id="presetSelect" aria-label="Select Preset"
+        class="bg-slate-900/80 text-slate-200 text-xs sm:text-sm font-medium rounded-xl px-2.5 py-2 border border-white/10 focus:outline-none focus:border-cyan-400 cursor-pointer">
+        <option value="cosmicOrbit">🌌 Cosmic Orbit</option>
+        <option value="cyberpunkRain">🌧️ Cyberpunk Rain</option>
+        <option value="binaryStar">✨ Binary Star</option>
+        <option value="empty">🧹 Empty Canvas</option>
+      </select>
+
+      <!-- Play / Pause Button -->
+      <button id="playPauseBtn" title="Play / Pause Simulation"
+        class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs sm:text-sm font-semibold transition-all active:scale-95">
+        <span id="playIcon">⏸</span>
+        <span id="playText" class="hidden sm:inline">Pause</span>
+      </button>
+
+      <!-- Clear Canvas Button -->
+      <button id="clearBtn" title="Clear Canvas"
+        class="px-3 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 border border-white/10 hover:border-rose-400/50 text-slate-300 hover:text-rose-300 text-xs sm:text-sm font-medium transition-all active:scale-95">
+        <span class="sm:hidden">🗑️</span>
+        <span class="hidden sm:inline">Clear</span>
+      </button>
+
+      <!-- Mute / Unmute Audio Button -->
+      <button id="muteBtn" title="Toggle Audio"
+        class="px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs sm:text-sm font-medium transition-all active:scale-95">
+        <span id="muteIcon">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Subtle Onboarding Hint -->
+  <div id="onboardingHint"
+    class="fixed top-20 left-1/2 -translate-x-1/2 z-10 pointer-events-none transition-opacity duration-700">
+    <div class="glass-panel rounded-full px-4 py-1.5 text-xs sm:text-sm text-cyan-200/90 border-cyan-500/30 shadow-[0_0_20px_rgba(0,243,255,0.15)] whitespace-nowrap animate-pulse-slow">
+      Click &amp; drag to place nodes • Press Play or load a Preset
+    </div>
+  </div>
+
+  <!-- Bottom Floating Glassmorphic Toolbar -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col lg:flex-row items-center justify-center gap-2.5 pointer-events-none">
+    
+    <!-- Tool Selector -->
+    <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto max-w-full no-scrollbar pointer-events-auto">
+      <button data-tool="emitter" class="tool-btn active-emitter flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-xs sm:text-sm font-medium whitespace-nowrap">
+        <span>💠</span><span>Emitter</span>
+      </button>
+      <button data-tool="node" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-300 hover:bg-white/5 text-xs sm:text-sm font-medium whitespace-nowrap">
+        <span>🎵</span><span>Note Node</span>
+      </button>
+      <button data-tool="gravity" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-300 hover:bg-white/5 text-xs sm:text-sm font-medium whitespace-nowrap">
+        <span>🌀</span><span>Gravity</span>
+      </button>
+      <button data-tool="repulsor" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-300 hover:bg-white/5 text-xs sm:text-sm font-medium whitespace-nowrap">
+        <span>⚡</span><span>Repulsor</span>
+      </button>
+      <button data-tool="eraser" class="tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-300 hover:bg-white/5 text-xs sm:text-sm font-medium whitespace-nowrap">
+        <span>✖️</span><span>Eraser</span>
+      </button>
+    </div>
+
+    <!-- Synth & Physics Parameters -->
+    <div class="glass-panel rounded-2xl px-3.5 py-2 flex flex-wrap items-center justify-center gap-3 sm:gap-4 max-w-full pointer-events-auto">
+      <!-- Scale -->
+      <div class="flex items-center gap-1.5">
+        <label for="scaleSelect" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Scale</label>
+        <select id="scaleSelect"
+          class="bg-slate-900/80 text-cyan-300 text-xs font-medium rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:border-cyan-400 cursor-pointer">
+          <option value="pentatonicMinor">Pentatonic Minor</option>
+          <option value="major">Major</option>
+          <option value="dorian">Dorian</option>
+          <option value="hirajoshi">Hirajoshi</option>
+        </select>
+      </div>
+
+      <!-- Waveform -->
+      <div class="flex items-center gap-1.5">
+        <label for="waveSelect" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Wave</label>
+        <select id="waveSelect"
+          class="bg-slate-900/80 text-pink-300 text-xs font-medium rounded-lg px-2 py-1 border border-white/10 focus:outline-none focus:border-pink-400 cursor-pointer">
+          <option value="sine">Sine</option>
+          <option value="triangle">Triangle</option>
+          <option value="sawtooth">Sawtooth</option>
+          <option value="square">Square</option>
+        </select>
+      </div>
+
+      <!-- Speed / BPM -->
+      <div class="flex items-center gap-2">
+        <label for="speedSlider" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">BPM</label>
+        <input id="speedSlider" type="range" min="60" max="240" value="120" class="w-16 sm:w-20" />
+        <span id="speedVal" class="text-xs text-slate-300 w-7 text-right font-mono">120</span>
+      </div>
+
+      <!-- Gravity -->
+      <div class="flex items-center gap-2">
+        <label for="gravitySlider" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Grav</label>
+        <input id="gravitySlider" type="range" min="0" max="100" value="45" class="w-16 sm:w-20" />
+      </div>
+
+      <!-- Volume -->
+      <div class="flex items-center gap-2">
+        <label for="volumeSlider" class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Vol</label>
+        <input id="volumeSlider" type="range" min="0" max="100" value="65" class="w-14 sm:w-16" />
+      </div>
+    </div>
+
+  </footer>
+
+  <script>
+    /**
+     * NEON PULSE — Audio-Reactive Physics & Web Audio API Sequencer
+     * Single-file implementation with 60fps HTML5 Canvas physics,
+     * procedural particle/bloom effects, and real-time Web Audio synthesis.
+     */
+
+    // =========================================================================
+    // 1. WEB AUDIO API SYNTHESIZER
+    // =========================================================================
+    class NeonSynth {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.delayNode = null;
+        this.feedbackGain = null;
+        this.compressor = null;
+        this.isMuted = false;
+        this.volume = 0.65;
+        this.waveform = 'sine';
+        this.scaleName = 'pentatonicMinor';
+
+        // Musical scales (semitone offsets from root C4 = 261.63 Hz)
+        this.scales = {
+          pentatonicMinor: [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24],
+          major:           [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19],
+          dorian:          [0, 2, 3, 5, 7, 9, 10, 12, 14, 15, 17, 19],
+          hirajoshi:       [0, 2, 3, 7, 8, 12, 14, 15, 19, 20, 24]
+        };
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          // Master Compressor to prevent clipping
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.setValueAtTime(-12, this.ctx.currentTime);
+          this.compressor.knee.setValueAtTime(20, this.ctx.currentTime);
+          this.compressor.ratio.setValueAtTime(8, this.ctx.currentTime);
+
+          // Master Gain
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.setValueAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime);
+
+          // Stereo-like Delay / Echo
+          this.delayNode = this.ctx.createDelay(1.0);
+          this.delayNode.delayTime.setValueAtTime(0.28, this.ctx.currentTime);
+
+          this.feedbackGain = this.ctx.createGain();
+          this.feedbackGain.gain.setValueAtTime(0.32, this.ctx.currentTime);
+
+          // Routing: Synth -> Compressor -> MasterGain -> Destination
+          //          Synth -> Delay -> Feedback -> Delay -> MasterGain
+          this.compressor.connect(this.masterGain);
+          this.compressor.connect(this.delayNode);
+          this.delayNode.connect(this.feedbackGain);
+          this.feedbackGain.connect(this.delayNode);
+          this.delayNode.connect(this.masterGain);
+          this.masterGain.connect(this.ctx.destination);
+        } catch (e) {
+          console.warn('Web Audio API not supported:', e);
+        }
+      }
+
+      setVolume(val) {
+        this.volume = val;
+        if (this.masterGain && !this.isMuted) {
+          this.masterGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.02);
+        }
+      }
+
+      toggleMute() {
+        this.isMuted = !this.isMuted;
+        if (this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(this.isMuted ? 0 : this.volume, this.ctx.currentTime, 0.02);
+        }
+        return this.isMuted;
+      }
+
+      getFrequency(noteIndex) {
+        const scale = this.scales[this.scaleName] || this.scales.pentatonicMinor;
+        const idx = Math.abs(noteIndex) % scale.length;
+        const semitones = scale[idx];
+        // Root C4 = 261.63 Hz
+        return 261.63 * Math.pow(2, semitones / 12);
+      }
+
+      playNote(noteIndex, velocity = 1.0) {
+        if (this.isMuted) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const freq = this.getFrequency(noteIndex);
+
+        const osc = this.ctx.createOscillator();
+        const env = this.ctx.createGain();
+
+        osc.type = this.waveform;
+        osc.frequency.setValueAtTime(freq, now);
+
+        // Smooth ADSR-like pluck envelope
+        const peakGain = Math.min(0.45, 0.18 + velocity * 0.2);
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.exponentialRampToValueAtTime(peakGain, now + 0.015);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        osc.connect(env);
+        env.connect(this.compressor);
+
+        osc.start(now);
+        osc.stop(now + 0.6);
+      }
+    }
+
+    // =========================================================================
+    // 2. CANVAS & PHYSICS ENGINE SETUP
+    // =========================================================================
+    const canvas = document.getElementById('pulseCanvas');
+    const ctx = canvas.getContext('2d');
+    const synth = new NeonSynth();
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Simulation State
+    let isPlaying = true;
+    let currentTool = 'emitter';
+    let bpm = 120;
+    let gravityStrength = 0.45; // 0 to 1
+    let lastTime = performance.now();
+
+    // Entity Collections
+    let emitters = [];
+    let nodes = [];
+    let attractors = []; // Gravity wells & Repulsors
+    let orbs = [];
+    let particles = [];
+    let shockwaves = [];
+
+    // Background Stars
+    const stars = Array.from({ length: 90 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      size: Math.random() * 1.5 + 0.4,
+      alpha: Math.random() * 0.5 + 0.15
+    }));
+
+    // Dragging state for aiming Emitters
+    let isDragging = false;
+    let dragStart = null;
+    let dragCurrent = null;
+
+    // =========================================================================
+    // 3. ENTITY CLASSES
+    // =========================================================================
+    class Emitter {
+      constructor(x, y, angle = 0) {
+        this.x = x;
+        this.y = y;
+        this.angle = angle;
+        this.radius = 14;
+        this.timer = 0;
+        this.pulse = 0;
+      }
+
+      update(dt) {
+        const interval = 60 / bpm; // seconds per beat
+        this.timer += dt;
+        if (this.timer >= interval) {
+          this.timer -= interval;
+          this.fire();
+        }
+        if (this.pulse > 0) this.pulse = Math.max(0, this.pulse - dt * 4);
+      }
+
+      fire() {
+        const speed = 260;
+        const vx = Math.cos(this.angle) * speed;
+        const vy = Math.sin(this.angle) * speed;
+        orbs.push(new Orb(
+          this.x + Math.cos(this.angle) * (this.radius + 4),
+          this.y + Math.sin(this.angle) * (this.radius + 4),
+          vx, vy
+        ));
+        this.pulse = 1;
+      }
+
+      draw(ctx) {
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+
+        // Outer glow
+        const glowRadius = this.radius + 6 + this.pulse * 6;
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, glowRadius);
+        grad.addColorStop(0, 'rgba(0, 243, 255, 0.9)');
+        grad.addColorStop(1, 'rgba(0, 243, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Core diamond/triangle
+        ctx.strokeStyle = '#00f3ff';
+        ctx.lineWidth = 2;
+        ctx.fillStyle = '#05060b';
+        ctx.beginPath();
+        ctx.moveTo(this.radius, 0);
+        ctx.lineTo(-this.radius * 0.7, -this.radius * 0.75);
+        ctx.lineTo(-this.radius * 0.4, 0);
+        ctx.lineTo(-this.radius * 0.7, this.radius * 0.75);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
+    class NoteNode {
+      constructor(x, y, noteIndex = null) {
+        this.x = x;
+        this.y = y;
+        this.radius = 16;
+        // Map Y position to a musical note if not explicitly provided
+        this.noteIndex = noteIndex !== null ? noteIndex : Math.floor((1 - y / height) * 10);
+        this.pulse = 0;
+        this.hue = (this.noteIndex * 32 + 310) % 360;
+      }
+
+      trigger(orbSpeed) {
+        this.pulse = 1;
+        const vel = Math.min(1, orbSpeed / 400);
+        synth.playNote(this.noteIndex, vel);
+
+        // Shockwave
+        shockwaves.push({
+          x: this.x,
+          y: this.y,
+          radius: this.radius,
+          maxRadius: this.radius + 55,
+          alpha: 0.9,
+          color: `hsl(${this.hue}, 100%, 60%)`
+        });
+
+        // Particle burst
+        for (let i = 0; i < 12; i++) {
+          const ang = (Math.PI * 2 * i) / 12 + Math.random() * 0.3;
+          const spd = 60 + Math.random() * 140;
+          particles.push({
+            x: this.x,
+            y: this.y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1,
+            color: `hsl(${this.hue}, 100%, 65%)`,
+            size: Math.random() * 2.5 + 1.5
+          });
+        }
+      }
+
+      update(dt) {
+        if (this.pulse > 0) this.pulse = Math.max(0, this.pulse - dt * 3.5);
+      }
+
+      draw(ctx) {
+        const r = this.radius + this.pulse * 6;
+        const color = `hsl(${this.hue}, 100%, 60%)`;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = this.pulse > 0.1 ? `hsla(${this.hue}, 100%, 60%, 0.35)` : 'rgba(15, 23, 42, 0.85)';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 12 + this.pulse * 15;
+        ctx.stroke();
+
+        // Inner dot
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    class Attractor {
+      constructor(x, y, isRepulsor = false) {
+        this.x = x;
+        this.y = y;
+        this.isRepulsor = isRepulsor;
+        this.radius = 20;
+        this.phase = Math.random() * Math.PI * 2;
+      }
+
+      update(dt) {
+        this.phase += dt * (this.isRepulsor ? 4 : -2.5);
+      }
+
+      draw(ctx) {
+        const color = this.isRepulsor ? '#ffbe0b' : '#b565f7';
+        ctx.save();
+        ctx.translate(this.x, this.y);
+
+        // Field rings
+        ctx.strokeStyle = this.isRepulsor ? 'rgba(255, 190, 11, 0.25)' : 'rgba(181, 101, 247, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, this.radius * 2.2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Rotating core
+        ctx.rotate(this.phase);
+        ctx.strokeStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let i = 0; i < 4; i++) {
+          const a = (i * Math.PI) / 2;
+          ctx.moveTo(Math.cos(a) * 6, Math.sin(a) * 6);
+          ctx.lineTo(Math.cos(a) * this.radius, Math.sin(a) * this.radius);
+        }
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    class Orb {
+      constructor(x, y, vx, vy) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.radius = 5.5;
+        this.trail = [];
+        this.life = 14; // seconds max life
+        this.cooldown = 0;
+      }
+
+      update(dt) {
+        this.life -= dt;
+        if (this.cooldown > 0) this.cooldown -= dt;
+
+        // Global subtle downward gravity if enabled
+        // Attractors & Repulsors
+        for (const att of attractors) {
+          const dx = att.x - this.x;
+          const dy = att.y - this.y;
+          const distSq = dx * dx + dy * dy;
+          const dist = Math.sqrt(distSq);
+          if (dist > 12 && dist < 380) {
+            const force = (gravityStrength * 95000) / Math.max(distSq, 900);
+            const dir = att.isRepulsor ? -1 : 1;
+            this.vx += (dx / dist) * force * dir * dt;
+            this.vy += (dy / dist) * force * dir * dt;
+          }
+        }
+
+        // Clamp max speed
+        const speed = Math.hypot(this.vx, this.vy);
+        if (speed > 650) {
+          this.vx = (this.vx / speed) * 650;
+          this.vy = (this.vy / speed) * 650;
+        }
+
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        // Record trail
+        this.trail.push({ x: this.x, y: this.y });
+        if (this.trail.length > 18) this.trail.shift();
+
+        // Collisions with Note Nodes
+        for (const node of nodes) {
+          const dx = this.x - node.x;
+          const dy = this.y - node.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = this.radius + node.radius;
+
+          if (dist < minDist && dist > 0) {
+            // Reflect velocity
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const dot = this.vx * nx + this.vy * ny;
+            this.vx = this.vx - 2 * dot * nx;
+            this.vy = this.vy - 2 * dot * ny;
+
+            // Push out of overlap
+            this.x = node.x + nx * (minDist + 1);
+            this.y = node.y + ny * (minDist + 1);
+
+            if (this.cooldown <= 0) {
+              node.trigger(speed);
+              this.cooldown = 0.05;
+            }
+          }
+        }
+      }
+
+      isOffscreen() {
+        return (
+          this.life <= 0 ||
+          this.x < -100 || this.x > width + 100 ||
+          this.y < -100 || this.y > height + 100
+        );
+      }
+
+      draw(ctx) {
+        // Draw glowing trail
+        if (this.trail.length > 1) {
+          ctx.beginPath();
+          ctx.moveTo(this.trail[0].x, this.trail[0].y);
+          for (let i = 1; i < this.trail.length; i++) {
+            ctx.lineTo(this.trail[i].x, this.trail[i].y);
+          }
+          ctx.strokeStyle = 'rgba(0, 243, 255, 0.45)';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+
+        // Draw orb head
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowColor = '#00f3ff';
+        ctx.shadowBlur = 14;
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 4. INTERACTIVE PRESETS
+    // =========================================================================
+    function clearAll() {
+      emitters = [];
+      nodes = [];
+      attractors = [];
+      orbs = [];
+      particles = [];
+      shockwaves = [];
+    }
+
+    function loadPreset(name) {
+      clearAll();
+      const cx = width / 2;
+      const cy = height / 2;
+      const minDim = Math.min(width, height);
+
+      if (name === 'cosmicOrbit') {
+        // Central Gravity Well
+        attractors.push(new Attractor(cx, cy, false));
+        // Orbiting Emitter
+        emitters.push(new Emitter(cx - minDim * 0.24, cy, -Math.PI / 2));
+        // Ring of Musical Nodes
+        const count = 8;
+        const r = minDim * 0.3;
+        for (let i = 0; i < count; i++) {
+          const a = (i / count) * Math.PI * 2;
+          nodes.push(new NoteNode(cx + Math.cos(a) * r, cy + Math.sin(a) * r, i));
+        }
+      } else if (name === 'cyberpunkRain') {
+        // Top-down emitters
+        const cols = 3;
+        for (let i = 0; i < cols; i++) {
+          const ex = cx + (i - 1) * (minDim * 0.22);
+          emitters.push(new Emitter(ex, height * 0.16, Math.PI / 2 + (i - 1) * 0.12));
+        }
+        // Pachinko-like grid of musical nodes
+        const rows = 3;
+        for (let r = 0; r < rows; r++) {
+          const rowCount = r % 2 === 0 ? 5 : 4;
+          const spacing = minDim * 0.14;
+          const startX = cx - ((rowCount - 1) * spacing) / 2;
+          const ny = height * 0.36 + r * (minDim * 0.13);
+          for (let c = 0; c < rowCount; c++) {
+            nodes.push(new NoteNode(startX + c * spacing, ny, (r * 3 + c) % 10));
+          }
+        }
+        // Bottom corner repulsors
+        attractors.push(new Attractor(cx - minDim * 0.28, height * 0.78, true));
+        attractors.push(new Attractor(cx + minDim * 0.28, height * 0.78, true));
+      } else if (name === 'binaryStar') {
+        const offset = minDim * 0.16;
+        attractors.push(new Attractor(cx - offset, cy, false));
+        attractors.push(new Attractor(cx + offset, cy, false));
+
+        emitters.push(new Emitter(cx, cy - minDim * 0.28, 0.15));
+        emitters.push(new Emitter(cx, cy + minDim * 0.28, Math.PI + 0.15));
+
+        const ring = 6;
+        for (let i = 0; i < ring; i++) {
+          const a = (i / ring) * Math.PI * 2 + 0.3;
+          nodes.push(new NoteNode(cx + Math.cos(a) * (minDim * 0.34), cy + Math.sin(a) * (minDim * 0.34), i * 2));
+        }
+      }
+    }
+
+    // =========================================================================
+    // 5. MAIN ANIMATION LOOP
+    // =========================================================================
+    function animate(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Clear with slight trail fade
+      ctx.fillStyle = 'rgba(5, 6, 11, 0.35)';
+      ctx.fillRect(0, 0, width, height);
+
+      // Draw subtle cosmic starfield
+      for (const s of stars) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.fillRect(s.x * width, s.y * height, s.size, s.size);
+      }
+
+      if (isPlaying) {
+        for (const em of emitters) em.update(dt);
+        for (const nd of nodes) nd.update(dt);
+        for (const att of attractors) att.update(dt);
+
+        for (let i = orbs.length - 1; i >= 0; i--) {
+          orbs[i].update(dt);
+          if (orbs[i].isOffscreen()) orbs.splice(i, 1);
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt * 2.2;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.radius += (sw.maxRadius - sw.radius) * dt * 8;
+          sw.alpha -= dt * 2.4;
+          if (sw.alpha <= 0) shockwaves.splice(i, 1);
+        }
+      }
+
+      // Render Shockwaves
+      for (const sw of shockwaves) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = sw.color;
+        ctx.globalAlpha = Math.max(0, sw.alpha);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Render Particles
+      for (const p of particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Render Entities
+      for (const att of attractors) att.draw(ctx);
+      for (const nd of nodes) nd.draw(ctx);
+      for (const orb of orbs) orb.draw(ctx);
+      for (const em of emitters) em.draw(ctx);
+
+      // Render Aiming Line when placing an Emitter
+      if (isDragging && currentTool === 'emitter' && dragStart && dragCurrent) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(dragStart.x, dragStart.y);
+        ctx.lineTo(dragCurrent.x, dragCurrent.y);
+        ctx.strokeStyle = 'rgba(0, 243, 255, 0.7)';
+        ctx.setLineDash([5, 5]);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // =========================================================================
+    // 6. INPUT & UI EVENT HANDLERS
+    // =========================================================================
+    function hideOnboarding() {
+      const hint = document.getElementById('onboardingHint');
+      if (hint) hint.style.opacity = '0';
+    }
+
+    function getPointerPos(e) {
+      if (e.touches && e.touches.length > 0) {
+        return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+      return { x: e.clientX, y: e.clientY };
+    }
+
+    function eraseAt(x, y) {
+      const hitRadius = 26;
+      emitters = emitters.filter(e => Math.hypot(e.x - x, e.y - y) > hitRadius);
+      nodes = nodes.filter(n => Math.hypot(n.x - x, n.y - y) > hitRadius);
+      attractors = attractors.filter(a => Math.hypot(a.x - x, a.y - y) > hitRadius);
+    }
+
+    function handlePointerDown(e) {
+      synth.init();
+      hideOnboarding();
+      const pos = getPointerPos(e);
+      isDragging = true;
+      dragStart = pos;
+      dragCurrent = pos;
+
+      if (currentTool === 'eraser') {
+        eraseAt(pos.x, pos.y);
+      } else if (currentTool === 'node') {
+        nodes.push(new NoteNode(pos.x, pos.y));
+      } else if (currentTool === 'gravity') {
+        attractors.push(new Attractor(pos.x, pos.y, false));
+      } else if (currentTool === 'repulsor') {
+        attractors.push(new Attractor(pos.x, pos.y, true));
+      }
+    }
+
+    function handlePointerMove(e) {
+      if (!isDragging) return;
+      const pos = getPointerPos(e);
+      dragCurrent = pos;
+      if (currentTool === 'eraser') {
+        eraseAt(pos.x, pos.y);
+      }
+    }
+
+    function handlePointerUp() {
+      if (!isDragging) return;
+      if (currentTool === 'emitter' && dragStart && dragCurrent) {
+        const dx = dragCurrent.x - dragStart.x;
+        const dy = dragCurrent.y - dragStart.y;
+        const angle = Math.hypot(dx, dy) > 10 ? Math.atan2(dy, dx) : 0;
+        emitters.push(new Emitter(dragStart.x, dragStart.y, angle));
+      }
+      isDragging = false;
+      dragStart = null;
+      dragCurrent = null;
+    }
+
+    canvas.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('mousemove', handlePointerMove);
+    window.addEventListener('mouseup', handlePointerUp);
+
+    canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handlePointerDown(e); }, { passive: false });
+    window.addEventListener('touchmove', (e) => { if (isDragging) handlePointerMove(e); }, { passive: false });
+    window.addEventListener('touchend', handlePointerUp);
+
+    // Tool Buttons
+    const toolButtons = document.querySelectorAll('.tool-btn');
+    toolButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentTool = btn.dataset.tool;
+        toolButtons.forEach(b => {
+          b.className = 'tool-btn flex items-center gap-1.5 px-3 py-2 rounded-xl border border-transparent text-slate-300 hover:bg-white/5 text-xs sm:text-sm font-medium whitespace-nowrap';
+        });
+        btn.classList.add(`active-${currentTool}`);
+      });
+    });
+
+    // Top HUD Controls
+    document.getElementById('presetSelect').addEventListener('change', (e) => {
+      synth.init();
+      hideOnboarding();
+      loadPreset(e.target.value);
+    });
+
+    document.getElementById('playPauseBtn').addEventListener('click', () => {
+      synth.init();
+      isPlaying = !isPlaying;
+      document.getElementById('playIcon').textContent = isPlaying ? '⏸' : '▶';
+      document.getElementById('playText').textContent = isPlaying ? 'Pause' : 'Play';
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      clearAll();
+      document.getElementById('presetSelect').value = 'empty';
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', () => {
+      synth.init();
+      const muted = synth.toggleMute();
+      document.getElementById('muteIcon').textContent = muted ? '🔇' : '🔊';
+    });
+
+    // Synth & Physics Sliders
+    document.getElementById('scaleSelect').addEventListener('change', (e) => {
+      synth.scaleName = e.target.value;
+    });
+
+    document.getElementById('waveSelect').addEventListener('change', (e) => {
+      synth.waveform = e.target.value;
+    });
+
+    document.getElementById('speedSlider').addEventListener('input', (e) => {
+      bpm = parseInt(e.target.value, 10);
+      document.getElementById('speedVal').textContent = bpm;
+    });
+
+    document.getElementById('gravitySlider').addEventListener('input', (e) => {
+      gravityStrength = parseInt(e.target.value, 10) / 100;
+    });
+
+    document.getElementById('volumeSlider').addEventListener('input', (e) => {
+      synth.setVolume(parseInt(e.target.value, 10) / 100);
+    });
+
+    // Initialize with Cosmic Orbit preset on load
+    window.onload = () => {
+      loadPreset('cosmicOrbit');
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
